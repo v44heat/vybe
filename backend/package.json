@@ -1,0 +1,1 @@
+{"name":"vybe-backend","version":"0.1.0","private":true,"scripts":{"start":"node server.js","migrate":"node database/migrate.js","test":"node --test tests/*.test.js"},"dependencies":{"dotenv":"^18.0.10","express":"^5.3.0","morgan":"^1.12.1","pg":"^8.23.1"}}
