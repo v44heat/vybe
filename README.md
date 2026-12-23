@@ -25,3 +25,6 @@ Flutter (stable) with Android Studio, Node.js 20+, PostgreSQL 14+, Git. Check wi
 Physical phone on the same Wi-Fi (allow port 5000 through the computer's firewall):
 
     flutter run --dart-define=API_BASE_URL=http://YOUR_LAN_IP:5000/api
+
+## Authentication setup
+In `backend/.env` set `JWT_SECRET` (and `ADMIN_EMAIL`, `ADMIN_PASSWORD` for the admin), then run `npm install`, `npm run migrate` and `npm run create-admin`.

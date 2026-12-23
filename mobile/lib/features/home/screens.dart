@@ -1,41 +1,32 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/network.dart';
+import '../authentication.dart';
 import '../../core/theme.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
-  @override
-  State<SplashScreen> createState() => _SplashState();
-}
-
-class _SplashState extends State<SplashScreen> {
-  late final Timer _timer;
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(const Duration(milliseconds: 1500), () => context.go('/home'));
-  }
 
   @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    return Scaffold(
         backgroundColor: ink,
         body: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CustomPaint(size: Size(120, 120), painter: _Logo()),
-          SizedBox(height: 16),
-          Text('VYBE', style: TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900)),
-          Text('Your campus. Your events. Your moment.', style: TextStyle(color: Colors.white70)),
+          const CustomPaint(size: Size(120, 120), painter: _Logo()),
+          const SizedBox(height: 16),
+          const Text('VYBE', style: TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w900)),
+          const Text('Your campus. Your events. Your moment.', style: TextStyle(color: Colors.white70)),
+          if (auth.hasError && !auth.isLoading) ...[
+            const SizedBox(height: 24),
+            const Text('Cannot reach the server.', style: TextStyle(color: Colors.white)),
+            TextButton(
+                onPressed: () => ref.invalidate(authProvider),
+                child: const Text('Try again', style: TextStyle(color: marigold))),
+          ],
         ])),
       );
+  }
 }
 
 class _Logo extends CustomPainter {
@@ -66,28 +57,20 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final health = ref.watch(healthProvider);
+    final user = ref.watch(authProvider).value;
+    final title = switch (user?.role) {
+      'ADMIN' => 'Admin dashboard',
+      'ORGANIZER' => 'Organizer dashboard',
+      _ => 'Student dashboard',
+    };
     return Scaffold(
-      appBar: AppBar(title: const Text('VYBE')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            health.when(
-              skipLoadingOnRefresh: false,
-              loading: () => const CircularProgressIndicator(),
-              error: (_, __) => const Text(
-                  'Cannot reach the server. Check that the backend is running and the API address is correct.',
-                  textAlign: TextAlign.center),
-              data: (message) => Text(message),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-                onPressed: () => ref.invalidate(healthProvider),
-                child: const Text('Test connection')),
-          ]),
-        ),
-      ),
+      appBar: AppBar(title: Text(title), actions: [
+        IconButton(
+            tooltip: 'Log out',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(authProvider.notifier).logout()),
+      ]),
+      body: Center(child: Text('Welcome, ${user?.name ?? ''}')),
     );
   }
 }
