@@ -1,16 +1,32 @@
 import 'package:events/app.dart';
-import 'package:events/core/network.dart';
+import 'package:events/features/authentication.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class FakeAuth extends AuthController {
+  FakeAuth(this.user);
+  final User? user;
+  @override
+  Future<User?> build() async => user;
+}
+
 void main() {
-  testWidgets('splash shows branding, then opens home', (tester) async {
+  Future<void> open(WidgetTester tester, User? user) async {
     await tester.pumpWidget(ProviderScope(
-        overrides: [healthProvider.overrideWith((ref) async => 'Connected to VYBE')],
+        overrides: [authProvider.overrideWith(() => FakeAuth(user))],
         child: const VybeApp()));
-    expect(find.text('VYBE'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('Connected to VYBE'), findsOneWidget);
+  }
+
+  testWidgets('signed-out users see login', (tester) async {
+    await open(tester, null);
+    expect(find.text('Log in to VYBE'), findsOneWidget);
   });
+
+  for (final entry in {'STUDENT': 'Student', 'ORGANIZER': 'Organizer', 'ADMIN': 'Admin'}.entries) {
+    testWidgets('${entry.key} opens its dashboard', (tester) async {
+      await open(tester, User({'full_name': 'Test', 'role': entry.key}));
+      expect(find.text('${entry.value} dashboard'), findsOneWidget);
+    });
+  }
 }

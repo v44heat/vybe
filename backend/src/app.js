@@ -5,6 +5,7 @@ const pool = require('./config/db');
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 app.use(morgan('dev'));
+app.use('/api/auth', require('./routes/auth'));
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
